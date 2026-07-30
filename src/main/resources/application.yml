@@ -1,0 +1,80 @@
+micronaut:
+  application:
+    name: job-tracker
+  metrics:
+    enabled: true
+  router:
+    static-resources:
+      dashboard:
+        paths: classpath:public
+        mapping: /**
+  security:
+    authentication: bearer
+    intercept-url-map:
+      - pattern: /
+        access:
+          - isAnonymous()
+      - pattern: /index.html
+        access:
+          - isAnonymous()
+      - pattern: /dashboard.html
+        access:
+          - isAnonymous()
+      - pattern: /health
+        access:
+          - isAnonymous()
+      - pattern: /info
+        access:
+          - isAnonymous()
+      - pattern: /metrics/**
+        access:
+          - isAnonymous()
+      - pattern: /loggers/**
+        access:
+          - isAnonymous()
+    token:
+      jwt:
+        signatures:
+          secret:
+            generator:
+              # Local-dev-only default. Override with the JWT_GENERATOR_SIGNATURE_SECRET
+              # env var for anything beyond your own machine — never ship a hardcoded secret.
+              secret: "${JWT_GENERATOR_SIGNATURE_SECRET:changeThisSecretForAnyRealDeployment1234567890}"
+
+endpoints:
+  health:
+    enabled: true
+    sensitive: false
+    details-visible: ANONYMOUS
+  info:
+    enabled: true
+    sensitive: false
+  metrics:
+    enabled: true
+    sensitive: false
+  loggers:
+    enabled: true
+    sensitive: false
+
+info:
+  app:
+    description: Job application tracker with local-AI-assisted job description analysis
+
+datasources:
+  default:
+    url: ${JDBC_URL:`jdbc:postgresql://localhost:5434/job_tracker`}
+    username: ${JDBC_USER:job_tracker}
+    password: ${JDBC_PASSWORD:job_tracker_dev_password}
+    driver-class-name: org.postgresql.Driver
+    schema-generate: NONE
+    dialect: POSTGRES
+
+flyway:
+  datasources:
+    default:
+      enabled: true
+      locations: classpath:db/migration
+
+ollama:
+  url: ${OLLAMA_URL:`http://localhost:11434`}
+  model: ${OLLAMA_MODEL:`llama3.2:3b`}

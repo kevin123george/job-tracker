@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: job-tracker-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: job_tracker
+      POSTGRES_USER: job_tracker
+      POSTGRES_PASSWORD: job_tracker_dev_password
+    ports:
+      - "5434:5432"
+    volumes:
+      - job-tracker-postgres-data:/var/lib/postgresql/data
+
+volumes:
+  job-tracker-postgres-data:

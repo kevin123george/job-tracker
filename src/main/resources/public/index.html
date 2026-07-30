@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Job Tracker</title>
+<style>
+  :root {
+    --surface: #fcfcfb;
+    --page: #f4f4f2;
+    --ink: #0b0b0b;
+    --ink-secondary: #52514e;
+    --ink-muted: #898781;
+    --border: rgba(11,11,11,0.10);
+    --good: #0ca30c;
+    --bad: #d03b3b;
+    --accent: #2a78d6;
+    --warn: #eda100;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface: #1a1a19;
+      --page: #0d0d0d;
+      --ink: #ffffff;
+      --ink-secondary: #c3c2b7;
+      --ink-muted: #898781;
+      --border: rgba(255,255,255,0.10);
+      --good: #0ca30c;
+      --bad: #e66767;
+      --accent: #3987e5;
+      --warn: #c98500;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: 32px 20px;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  h1 { font-size: 18px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  a.dash-link { font-size: 13px; color: var(--ink-muted); text-decoration: none; }
+  a.dash-link:hover { color: var(--accent); }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+  }
+  input, textarea, select {
+    font: inherit;
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--page);
+    color: var(--ink);
+    margin-bottom: 10px;
+  }
+  textarea { resize: vertical; min-height: 70px; }
+  button {
+    font: inherit;
+    border: none;
+    background: var(--ink);
+    color: var(--page);
+    border-radius: 8px;
+    padding: 9px 16px;
+    cursor: pointer;
+  }
+  button.ghost { background: transparent; color: var(--ink-secondary); border: 1px solid var(--border); }
+  button.danger { background: var(--bad); color: white; }
+  button:disabled { opacity: 0.5; cursor: default; }
+  .switch { text-align: center; margin-top: 14px; font-size: 13px; color: var(--ink-muted); }
+  .switch a { color: var(--accent); cursor: pointer; text-decoration: none; }
+  .error { color: var(--bad); font-size: 13px; margin: 8px 0 0; }
+  .user-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; font-size: 13px; color: var(--ink-secondary); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+
+  ul.apps { list-style: none; margin: 0; padding: 0; }
+  ul.apps li {
+    padding: 12px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  ul.apps li:hover { background: var(--page); }
+  ul.apps li.selected { background: var(--page); border-color: var(--border); }
+  ul.apps li + li { margin-top: 6px; }
+  .app-row-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .app-company { font-weight: 500; font-size: 14px; }
+  .app-role { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge.SAVED { background: #e1e0d9; color: #52514e; }
+  .badge.APPLIED { background: rgba(42,120,214,0.15); color: var(--accent); }
+  .badge.PHONE_SCREEN { background: rgba(237,161,0,0.18); color: var(--warn); }
+  .badge.INTERVIEW { background: rgba(237,161,0,0.18); color: var(--warn); }
+  .badge.OFFER { background: rgba(12,163,12,0.15); color: var(--good); }
+  .badge.REJECTED { background: rgba(208,59,59,0.15); color: var(--bad); }
+  .badge.WITHDRAWN { background: #e1e0d9; color: var(--ink-muted); }
+
+  .empty { color: var(--ink-muted); font-size: 13px; text-align: center; padding: 20px 0; }
+  .field-label { font-size: 12px; color: var(--ink-muted); margin: 12px 0 4px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .skills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .skill-chip { font-size: 12px; background: var(--page); border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; }
+  .detail-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .jd-text { white-space: pre-wrap; font-size: 13px; color: var(--ink-secondary); max-height: 160px; overflow-y: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Job Tracker</h1>
+    <a class="dash-link" href="/dashboard.html">health dashboard →</a>
+  </header>
+
+  <div id="auth-view" class="card" style="max-width:420px; margin: 0 auto;">
+    <div id="auth-error" class="error" style="display:none"></div>
+    <input id="email" type="email" placeholder="Email" autocomplete="username" />
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password" />
+    <button id="submit-btn" style="width:100%">Log in</button>
+    <p class="switch" id="switch-mode">No account? <a id="switch-link">Register instead</a></p>
+  </div>
+
+  <div id="app-view" style="display:none">
+    <div class="user-bar">
+      <span id="whoami"></span>
+      <button class="ghost" id="logout-btn">Log out</button>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <form id="new-app-form">
+        <div class="grid">
+          <input id="new-company" placeholder="Company" autocomplete="off" />
+          <input id="new-role" placeholder="Role title" autocomplete="off" />
+        </div>
+        <input id="new-url" placeholder="Job URL (optional)" autocomplete="off" />
+        <textarea id="new-jd" placeholder="Paste the job description here (optional, enables AI analysis)"></textarea>
+        <button type="submit">Add application</button>
+      </form>
+      <p id="add-error" class="error" style="display:none"></p>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <ul class="apps" id="app-list"></ul>
+      </div>
+      <div class="card" id="detail-panel">
+        <p class="empty">Select an application to see details.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STATUSES = ["SAVED", "APPLIED", "PHONE_SCREEN", "INTERVIEW", "OFFER", "REJECTED", "WITHDRAWN"];
+  const STATUS_LABELS = {
+    SAVED: "Saved", APPLIED: "Applied", PHONE_SCREEN: "Phone screen",
+    INTERVIEW: "Interview", OFFER: "Offer", REJECTED: "Rejected", WITHDRAWN: "Withdrawn",
+  };
+
+  let mode = "login";
+  let token = localStorage.getItem("token");
+  let email = localStorage.getItem("email");
+  let applications = [];
+  let selectedId = null;
+
+  const authView = document.getElementById("auth-view");
+  const appView = document.getElementById("app-view");
+  const authError = document.getElementById("auth-error");
+  const submitBtn = document.getElementById("submit-btn");
+  const switchLink = document.getElementById("switch-link");
+  const switchMode = document.getElementById("switch-mode");
+
+  function showAuthError(msg) {
+    authError.textContent = msg;
+    authError.style.display = msg ? "block" : "none";
+  }
+
+  function setMode(next) {
+    mode = next;
+    submitBtn.textContent = mode === "login" ? "Log in" : "Register";
+    switchMode.innerHTML = mode === "login"
+      ? 'No account? <a id="switch-link">Register instead</a>'
+      : 'Already have an account? <a id="switch-link">Log in instead</a>';
+    document.getElementById("switch-link").addEventListener("click", () => setMode(mode === "login" ? "register" : "login"));
+    showAuthError("");
+  }
+  switchLink.addEventListener("click", () => setMode(mode === "login" ? "register" : "login"));
+
+  async function submitAuth(e) {
+    e.preventDefault();
+    const emailVal = document.getElementById("email").value.trim();
+    const passwordVal = document.getElementById("password").value;
+    showAuthError("");
+    submitBtn.disabled = true;
+    try {
+      if (mode === "register") {
+        const res = await fetch("/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: emailVal, password: passwordVal }),
+        });
+        if (!res.ok) {
+          throw new Error(res.status === 409 ? "That email is already registered." : "Registration failed");
+        }
+      }
+      const loginRes = await fetch("/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: emailVal, password: passwordVal }),
+      });
+      if (!loginRes.ok) throw new Error("Invalid email or password");
+      const data = await loginRes.json();
+      token = data.access_token;
+      email = emailVal;
+      localStorage.setItem("token", token);
+      localStorage.setItem("email", email);
+      showApp();
+    } catch (err) {
+      showAuthError(err.message);
+    } finally {
+      submitBtn.disabled = false;
+    }
+  }
+  submitBtn.addEventListener("click", submitAuth);
+  document.getElementById("password").addEventListener("keydown", (e) => { if (e.key === "Enter") submitAuth(e); });
+
+  document.getElementById("logout-btn").addEventListener("click", () => {
+    token = null;
+    localStorage.removeItem("token");
+    localStorage.removeItem("email");
+    authView.style.display = "block";
+    appView.style.display = "none";
+  });
+
+  async function authedFetch(path, options = {}) {
+    const res = await fetch(path, { ...options, headers: { ...options.headers, Authorization: `Bearer ${token}` } });
+    if (res.status === 401) {
+      token = null;
+      localStorage.removeItem("token");
+      authView.style.display = "block";
+      appView.style.display = "none";
+      throw new Error("Session expired — please log in again.");
+    }
+    return res;
+  }
+
+  function renderList() {
+    const list = document.getElementById("app-list");
+    if (applications.length === 0) {
+      list.innerHTML = '<li class="empty" style="cursor:default">No applications yet — add one above.</li>';
+      return;
+    }
+    list.innerHTML = "";
+    for (const app of applications) {
+      const li = document.createElement("li");
+      li.className = app.id === selectedId ? "selected" : "";
+      li.innerHTML = `
+        <div class="app-row-top">
+          <span class="app-company">${escapeHtml(app.company)}</span>
+          <span class="badge ${app.status}">${STATUS_LABELS[app.status]}</span>
+        </div>
+        <div class="app-role">${escapeHtml(app.roleTitle)}</div>`;
+      li.addEventListener("click", () => selectApp(app.id));
+      list.appendChild(li);
+    }
+  }
+
+  function escapeHtml(s) {
+    const d = document.createElement("div");
+    d.textContent = s ?? "";
+    return d.innerHTML;
+  }
+
+  function renderDetail(app) {
+    const panel = document.getElementById("detail-panel");
+    const skillsHtml = app.aiKeySkills
+      ? `<div class="skills">${app.aiKeySkills.split(",").map(s => `<span class="skill-chip">${escapeHtml(s.trim())}</span>`).join("")}</div>`
+      : "";
+
+    panel.innerHTML = `
+      <div class="app-row-top">
+        <div>
+          <div class="app-company" style="font-size:16px">${escapeHtml(app.company)}</div>
+          <div class="app-role">${escapeHtml(app.roleTitle)}</div>
+        </div>
+        <select id="status-select">
+          ${STATUSES.map(s => `<option value="${s}" ${s === app.status ? "selected" : ""}>${STATUS_LABELS[s]}</option>`).join("")}
+        </select>
+      </div>
+
+      ${app.jobUrl ? `<p class="field-label">Job link</p><a href="${escapeHtml(app.jobUrl)}" target="_blank" rel="noopener" style="font-size:13px">${escapeHtml(app.jobUrl)}</a>` : ""}
+
+      <p class="field-label">Notes</p>
+      <textarea id="notes-input" placeholder="Notes…">${escapeHtml(app.notes)}</textarea>
+
+      ${app.jobDescription ? `
+        <p class="field-label">Job description</p>
+        <div class="jd-text">${escapeHtml(app.jobDescription)}</div>
+      ` : ""}
+
+      ${app.aiSummary ? `<p class="field-label">AI summary</p><p style="font-size:13px">${escapeHtml(app.aiSummary)}</p>${skillsHtml}` : ""}
+
+      <div class="detail-actions">
+        ${app.jobDescription ? `<button class="ghost" id="analyze-btn">${app.aiSummary ? "Re-analyze" : "Analyze with AI"}</button>` : ""}
+        <button id="save-btn">Save</button>
+        <button class="danger" id="delete-btn">Delete</button>
+      </div>
+      <p id="detail-error" class="error" style="display:none"></p>
+    `;
+
+    document.getElementById("save-btn").addEventListener("click", async () => {
+      const status = document.getElementById("status-select").value;
+      const notes = document.getElementById("notes-input").value;
+      try {
+        await authedFetch(`/applications/${app.id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status, notes }),
+        });
+        await loadApplications();
+        selectApp(app.id);
+      } catch (err) {
+        showDetailError(err.message);
+      }
+    });
+
+    document.getElementById("delete-btn").addEventListener("click", async () => {
+      await authedFetch(`/applications/${app.id}`, { method: "DELETE" });
+      selectedId = null;
+      await loadApplications();
+      document.getElementById("detail-panel").innerHTML = '<p class="empty">Select an application to see details.</p>';
+    });
+
+    const analyzeBtn = document.getElementById("analyze-btn");
+    if (analyzeBtn) {
+      analyzeBtn.addEventListener("click", async () => {
+        analyzeBtn.disabled = true;
+        analyzeBtn.textContent = "Analyzing… (local model, ~10s)";
+        try {
+          const res = await authedFetch(`/applications/${app.id}/analyze`, { method: "POST" });
+          if (!res.ok) throw new Error("Analysis failed — is Ollama running?");
+          await loadApplications();
+          selectApp(app.id);
+        } catch (err) {
+          showDetailError(err.message);
+          analyzeBtn.disabled = false;
+          analyzeBtn.textContent = "Analyze with AI";
+        }
+      });
+    }
+  }
+
+  function showDetailError(msg) {
+    const el = document.getElementById("detail-error");
+    if (el) { el.textContent = msg; el.style.display = "block"; }
+  }
+
+  function selectApp(id) {
+    selectedId = id;
+    renderList();
+    const app = applications.find(a => a.id === id);
+    if (app) renderDetail(app);
+  }
+
+  async function loadApplications() {
+    const res = await authedFetch("/applications");
+    applications = await res.json();
+    renderList();
+  }
+
+  document.getElementById("new-app-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const company = document.getElementById("new-company").value.trim();
+    const roleTitle = document.getElementById("new-role").value.trim();
+    const jobUrl = document.getElementById("new-url").value.trim() || null;
+    const jobDescription = document.getElementById("new-jd").value.trim() || null;
+    const errorEl = document.getElementById("add-error");
+    errorEl.style.display = "none";
+    if (!company || !roleTitle) {
+      errorEl.textContent = "Company and role title are required.";
+      errorEl.style.display = "block";
+      return;
+    }
+    try {
+      await authedFetch("/applications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ company, roleTitle, jobUrl, jobDescription }),
+      });
+      document.getElementById("new-app-form").reset();
+      await loadApplications();
+    } catch (err) {
+      errorEl.textContent = err.message;
+      errorEl.style.display = "block";
+    }
+  });
+
+  function showApp() {
+    authView.style.display = "none";
+    appView.style.display = "block";
+    document.getElementById("whoami").textContent = email;
+    loadApplications();
+  }
+
+  setMode("login");
+  if (token && email) showApp();
+</script>
+</body>
+</html>

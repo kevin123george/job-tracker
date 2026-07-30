@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Job Tracker Dashboard</title>
+<style>
+  :root {
+    --surface: #fcfcfb;
+    --page: #f4f4f2;
+    --ink: #0b0b0b;
+    --ink-secondary: #52514e;
+    --ink-muted: #898781;
+    --border: rgba(11,11,11,0.10);
+    --good: #0ca30c;
+    --bad: #d03b3b;
+    --accent: #2a78d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface: #1a1a19;
+      --page: #0d0d0d;
+      --ink: #ffffff;
+      --ink-secondary: #c3c2b7;
+      --ink-muted: #898781;
+      --border: rgba(255,255,255,0.10);
+      --good: #0ca30c;
+      --bad: #e66767;
+      --accent: #3987e5;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: 32px 20px;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  h1 { font-size: 18px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+  .sub { color: var(--ink-muted); font-size: 13px; margin-top: 4px; }
+  button {
+    font: inherit;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+  }
+  .card h2 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-muted);
+    margin: 0 0 12px;
+    font-weight: 600;
+  }
+  .status-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .dot.up { background: var(--good); }
+  .dot.down { background: var(--bad); }
+  .status-label { font-size: 15px; font-weight: 600; }
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    padding: 4px 0;
+    border-top: 1px solid var(--border);
+    color: var(--ink-secondary);
+  }
+  .detail-row:first-of-type { border-top: none; }
+  .detail-row b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat { font-size: 26px; font-weight: 600; margin: 0; font-variant-numeric: tabular-nums; }
+  .stat-label { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
+  .muted { color: var(--ink-muted); font-size: 13px; }
+  .error { color: var(--bad); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Job Tracker Dashboard</h1>
+      <p class="sub"><a href="/" style="color:inherit">← back to job tracker</a></p>
+    </div>
+    <button id="refresh">Refresh</button>
+  </header>
+
+  <div class="grid">
+    <div class="card" id="health-card">
+      <h2>Health</h2>
+      <p class="muted">Loading…</p>
+    </div>
+
+    <div class="card" id="info-card">
+      <h2>Info</h2>
+      <p class="muted">Loading…</p>
+    </div>
+
+    <div class="card" id="metrics-card">
+      <h2>JVM</h2>
+      <p class="muted">Loading…</p>
+    </div>
+
+    <div class="card" id="loggers-card">
+      <h2>Root logger</h2>
+      <p class="muted">Loading…</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  async function getJSON(path) {
+    const res = await fetch(path);
+    if (!res.ok) throw new Error(path + " → " + res.status);
+    return res.json();
+  }
+
+  function formatBytes(bytes) {
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  }
+
+  function formatUptime(seconds) {
+    const m = Math.floor(seconds / 60);
+    const s = Math.floor(seconds % 60);
+    return m > 0 ? `${m}m ${s}s` : `${s}s`;
+  }
+
+  async function loadHealth() {
+    const el = document.getElementById("health-card");
+    try {
+      const data = await getJSON("/health");
+      const up = data.status === "UP";
+      const rows = Object.entries(data.details || {})
+        .map(([name, d]) => `<div class="detail-row"><span>${name}</span><b>${d.status}</b></div>`)
+        .join("");
+      el.innerHTML = `
+        <h2>Health</h2>
+        <div class="status-row">
+          <span class="dot ${up ? "up" : "down"}"></span>
+          <span class="status-label">${data.status}</span>
+        </div>
+        ${rows}`;
+    } catch (e) {
+      el.innerHTML = `<h2>Health</h2><p class="error">${e.message}</p>`;
+    }
+  }
+
+  async function loadInfo() {
+    const el = document.getElementById("info-card");
+    try {
+      const data = await getJSON("/info");
+      const description = data.app?.description ?? "(no description set)";
+      el.innerHTML = `
+        <h2>Info</h2>
+        <p style="font-size:14px; margin:0; color:var(--ink-secondary)">${description}</p>`;
+    } catch (e) {
+      el.innerHTML = `<h2>Info</h2><p class="error">${e.message}</p>`;
+    }
+  }
+
+  async function loadMetrics() {
+    const el = document.getElementById("metrics-card");
+    try {
+      const [mem, threads, uptime] = await Promise.all([
+        getJSON("/metrics/jvm.memory.used"),
+        getJSON("/metrics/jvm.threads.live"),
+        getJSON("/metrics/process.uptime"),
+      ]);
+      el.innerHTML = `
+        <h2>JVM</h2>
+        <p class="stat">${formatBytes(mem.measurements[0].value)}</p>
+        <p class="stat-label">memory used</p>
+        <div class="detail-row"><span>Live threads</span><b>${Math.round(threads.measurements[0].value)}</b></div>
+        <div class="detail-row"><span>Uptime</span><b>${formatUptime(uptime.measurements[0].value)}</b></div>`;
+    } catch (e) {
+      el.innerHTML = `<h2>JVM</h2><p class="error">${e.message}</p>`;
+    }
+  }
+
+  async function loadLoggers() {
+    const el = document.getElementById("loggers-card");
+    try {
+      const data = await getJSON("/loggers");
+      const root = data.loggers.ROOT;
+      el.innerHTML = `
+        <h2>Root logger</h2>
+        <div class="detail-row"><span>Configured</span><b>${root.configuredLevel}</b></div>
+        <div class="detail-row"><span>Effective</span><b>${root.effectiveLevel}</b></div>`;
+    } catch (e) {
+      el.innerHTML = `<h2>Root logger</h2><p class="error">${e.message}</p>`;
+    }
+  }
+
+  function loadAll() {
+    loadHealth();
+    loadInfo();
+    loadMetrics();
+    loadLoggers();
+  }
+
+  document.getElementById("refresh").addEventListener("click", loadAll);
+  loadAll();
+  setInterval(loadAll, 5000);
+</script>
+</body>
+</html>
